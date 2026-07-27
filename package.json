@@ -1,0 +1,13 @@
+{
+  "name": "ehs-inspection",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EHS inspection report generator with offline HTML UI and docx export support",
+  "scripts": {
+    "export:docx": "node ./scripts/export-docx.mjs"
+  },
+  "dependencies": {
+    "docx": "^9.2.0"
+  }
+}

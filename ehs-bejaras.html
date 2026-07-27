@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EHS & Fire Safety - Bejárási Jegyzőkönyv / Inspection Report</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 95%;
+            margin: 0 auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #003366;
+            margin-top: 0;
+            border-bottom: 2px solid #003366;
+            padding-bottom: 10px;
+            font-size: 22px;
+        }
+        .file-actions {
+            background-color: #eef2f7;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        label {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 13px;
+            color: #444;
+        }
+        input, select, textarea {
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        textarea {
+            resize: vertical;
+            height: 60px;
+        }
+        button {
+            background-color: #003366;
+            color: white;
+            border: none;
+            padding: 9px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        button:hover {
+            background-color: #002244;
+        }
+        .btn-add {
+            background-color: #28a745;
+            margin-top: 10px;
+        }
+        .btn-add:hover {
+            background-color: #218838;
+        }
+        .btn-save {
+            background-color: #6f42c1;
+        }
+        .btn-save:hover {
+            background-color: #59359a;
+        }
+        .btn-load {
+            background-color: #fd7e14;
+        }
+        .btn-load:hover {
+            background-color: #e06b0e;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 13px;
+        }
+        th {
+            background-color: #e9ecef;
+            color: #333;
+        }
+        select.status-select {
+            padding: 4px 6px;
+            font-weight: bold;
+        }
+        .status-open {
+            color: #dc3545;
+            background-color: #f8d7da;
+        }
+        .status-closed {
+            color: #155724;
+            background-color: #d4edda;
+        }
+        .status-progress {
+            color: #856404;
+            background-color: #fff3cd;
+        }
+        .output-box {
+            margin-top: 25px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            white-space: pre-wrap;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .action-btns {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        .btn-copy {
+            background-color: #17a2b8;
+        }
+        .btn-copy:hover {
+            background-color: #138496;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>EHS & Fire Safety Bejárási Jegyzőkönyv / Inspection Report Generator</h1>
+    
+    <!-- Fájl Műveletek (Mentés / Betöltés) -->
+    <div class="file-actions">
+        <span style="font-weight: bold; font-size: 14px; color: #333;">Adatok mentése / betöltése / Save / Load data:</span>
+        <button class="btn-save" onclick="saveToFile()">💾 Munkamenet mentése fájlba / Save session to file</button>
+        <button class="btn-load" onclick="document.getElementById('fileInput').click()">📂 Fájl(ok) betöltése (Napi vagy Havi) / Load file(s) (Daily or Monthly)</button>
+        <input type="file" id="fileInput" accept=".json" multiple style="display: none;" onchange="loadFromFile(event)">
+    </div>
+
+    <!-- Fejléc Adatok -->
+    <div class="form-row">
+        <div class="form-group">
+            <label for="date">Dátum / Date:</label>
+            <input type="date" id="date">
+        </div>
+        <div class="form-group">
+            <label for="inspector">Ellenőr (Név) / Inspector (Name):</label>
+            <input type="text" id="inspector" placeholder="Pl. Balázs (EHS/Fire) / E.g. John Smith">
+        </div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
+
+    <!-- Hiba Rögzítés Űrlap -->
+    <h3 style="margin-top:0; color:#444; font-size:16px;">Új hiányosság rögzítése / Record new finding</h3>
+    <div class="form-row">
+        <div class="form-group" style="flex:0.8;">
+            <label for="area">Terület / Üzem / Area / Plant:</label>
+            <select id="area">
+                <option value="Stamping">Stamping (Présüzem)</option>
+                <option value="Welding">Welding (Hegesztőüzem)</option>
+                <option value="Assembly">Assembly (Összeszerelő)</option>
+                <option value="Painting">Painting (Festő)</option>
+                <option value="General/Kültér">Általános / Kültér / Utak (General / Outdoor / Roads)</option>
+            </select>
+        </div>
+        <div class="form-group" style="flex:0.8;">
+            <label for="grid">Grid / Oszlop szám / Column number:</label>
+            <input type="text" id="grid" placeholder="Pl. A12-C14 / E.g. A12-C14">
+        </div>
+        <div class="form-group" style="flex:0.8;">
+            <label for="category">Kategória / Category:</label>
+            <select id="category" onchange="updateCategoryHint()">
+                <option value="Hot Work">Tűzveszélyes munka / Hot Work (Fire hazardous work)</option>
+                <option value="Magasban végzett">Magasban végzett munka / Work at height</option>
+                <option value="Tűzoltó készülék">Tűzoltó készülék / Oltóvíz (Fire extinguisher / Fire water)</option>
+                <option value="Gázpalack">Gázpalack tárolás / Gas cylinder storage</option>
+                <option value="Villamosság">Ideiglenes villamosság / Temporary electrical installation</option>
+                <option value="Rend / Tisztaság">Rend / Tisztaság / Hulladék (Order / Housekeeping / Waste)</option>
+                <option value="Menekülési út">Menekülési út eltorlaszolása / Blocked emergency exit</option>
+                     <option value="Egyéb">Egyéb / Other</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group" style="flex: 2;">
+            <label for="description" id="descriptionLabel">Hiányosság leírása / Finding description:</label>
+            <textarea id="description" placeholder="A hiba pontos leírása / Describe the finding..."></textarea>
+        </div>
+        <div class="form-group" style="flex: 2;">
+            <label for="legalBasis">Jogszabályi háttér &amp; részletes kifejtés / Legal basis &amp; detailed description:</label>
+            <textarea id="legalBasis" placeholder="Pl. OTSZ 194. § (1), TvMI 7. pont / e.g. OTSZ 194 § (1), Fire safety regulation reference..."></textarea>
+        </div>
+    </div>
+
+    <div class="form-row">
+        <div class="form-group">
+            <label for="imageInput">Kép csatolása / Attach image:</label>
+            <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageSelection(event)">
+            <button type="button" onclick="document.getElementById('imageInput').click()">📷 Kép választása / Select image</button>
+            <div id="imageFileName" style="font-size: 12px; color: #666; margin-top: 6px;">Nincs kép kiválasztva / No image selected</div>
+        </div>
+        <div class="form-group">
+            <label for="responsible">Felelős (Művezető / Cég) / Responsible person (Supervisor / Company):</label>
+            <input type="text" id="responsible" placeholder="Pl. ABC Konstrukt Kft. / E.g. ABC Construction Ltd.">
+        </div>
+        <div class="form-group">
+            <label for="deadline">Határidő / Deadline:</label>
+            <input type="date" id="deadline">
+        </div>
+        <div class="form-group">
+            <label for="status">Státusz / Status:</label>
+            <select id="status">
+                <option value="Nyitott">Nyitott / Open</option>
+                <option value="Folyamatban">Folyamatban / In progress</option>
+                <option value="Zárt">Zárt / Closed</option>
+            </select>
+        </div>
+    </div>
+
+    <button class="btn-add" onclick="addItem()">+ Tétel hozzáadása / Add item</button>
+
+    <!-- Táblázat -->
+    <table id="itemsTable">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Terület / Area</th>
+                <th>Grid / Column</th>
+                <th>Kategória / Category</th>
+                <th>Leírás / Description</th>
+                <th>Felelős / Responsible</th>
+                <th>Határidő / Deadline</th>
+                <th>Státusz / Status (Módosítható / Editable)</th>
+                <th>Művelet / Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Dinamikus sorok -->
+        </tbody>
+    </table>
+
+    <!-- Riport Generálás -->
+    <div class="action-btns">
+        <button onclick="generateReport()">Riport szöveg generálása / Generate report</button>
+        <button class="btn-copy" onclick="copyReport()">Vágólapra másolás (E-mailhez) / Copy to clipboard (for e-mail)</button>
+        <button onclick="downloadDocx()">⬇️ Word (.docx) letöltés / Download Word (.docx)</button>
+    </div>
+
+    <div class="output-box" id="output">Kattints a „Riport szöveg generálása / Generate report” gombra...</div>
+</div>
+
+<script src="./vendor/html-docx.js"></script>
+<script>
+    // Mai dátum beállítása
+    document.getElementById('date').valueAsDate = new Date();
+    
+    // Alapértelmezett határidő (+2 nap)
+    let next2Days = new Date();
+    next2Days.setDate(next2Days.getDate() + 2);
+    document.getElementById('deadline').valueAsDate = next2Days;
+
+    let items = [];
+    let pendingImageDataUrl = null;
+    let pendingImageName = '';
+    let pendingImageMime = 'image/png';
+
+    const areaLabels = {
+        Stamping: 'Stamping (Présüzem)',
+        Welding: 'Welding (Hegesztőüzem)',
+        Assembly: 'Assembly (Összeszerelő)',
+        Painting: 'Painting (Festő)',
+        'General/Kültér': 'Általános / Kültér / Utak (General / Outdoor / Roads)'
+    };
+
+    const categoryLabels = {
+        'Hot Work': 'Tűzveszélyes munka / Hot Work (Fire hazardous work)',
+        'Magasban végzett': 'Magasban végzett munka / Work at height',
+        'Tűzoltó készülék': 'Tűzoltó készülék / Oltóvíz (Fire extinguisher / Fire water)',
+        Gázpalack: 'Gázpalack tárolás / Gas cylinder storage',
+        Villamosság: 'Ideiglenes villamosság / Temporary electrical installation',
+        'Rend / Tisztaság': 'Rend / Tisztaság / Hulladék (Order / Housekeeping / Waste)',
+        'Menekülési út': 'Menekülési út eltorlaszolása / Blocked emergency exit',
+        'Egyéb': 'Egyéb / Other'
+    };
+
+    function updateCategoryHint() {
+        const isOther = document.getElementById('category').value === 'Egyéb';
+        document.getElementById('descriptionLabel').textContent = isOther
+            ? 'Hiányosság pontos leírása / Detailed finding description:'
+            : 'Hiányosság leírása / Finding description:';
+        document.getElementById('description').placeholder = isOther
+            ? 'Írd le pontosan, mi a hiba / Describe the exact issue...'
+            : 'A hiba pontos leírása / Describe the finding...';
+    }
+
+    function handleImageSelection(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            pendingImageDataUrl = e.target.result;
+            pendingImageName = file.name;
+            pendingImageMime = file.type || 'image/png';
+            document.getElementById('imageFileName').textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
+        };
+        reader.readAsDataURL(file);
+    }
+
+    function clearPendingImage() {
+        pendingImageDataUrl = null;
+        pendingImageName = '';
+        pendingImageMime = 'image/png';
+        document.getElementById('imageInput').value = '';
+        document.getElementById('imageFileName').textContent = 'Nincs kép kiválasztva / No image selected';
+    }
+
+    function escapeHtml(value) {
+        return String(value || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function addItem() {
+        const area = document.getElementById('area').value;
+        const grid = document.getElementById('grid').value || 'N/A';
+        const category = document.getElementById('category').value;
+        const description = document.getElementById('description').value;
+        const legalBasis = document.getElementById('legalBasis').value;
+        const responsible = document.getElementById('responsible').value || 'N/A';
+        const deadline = document.getElementById('deadline').value;
+        const status = document.getElementById('status').value;
+
+        if (!description.trim()) {
+            const message = category === 'Egyéb'
+                ? 'Az „Egyéb / Other” kategóriánál kötelező pontosítani a hibát! / For „Other”, please describe the exact issue!'
+                : 'Kérlek írd be a hiányosság leírását! / Please enter the finding description!';
+            alert(message);
+            return;
+        }
+
+        items.push({
+            id: items.length + 1,
+            area,
+            grid,
+            category,
+            description,
+            legalBasis,
+            responsible,
+            deadline,
+            status,
+            imageDataUrl: pendingImageDataUrl,
+            imageName: pendingImageName,
+            imageMime: pendingImageMime
+        });
+
+        renderTable();
+        document.getElementById('description').value = '';
+        document.getElementById('legalBasis').value = '';
+        document.getElementById('grid').value = '';
+        clearPendingImage();
+    }
+
+    function removeItem(index) {
+        items.splice(index, 1);
+        items.forEach((item, idx) => item.id = idx + 1);
+        renderTable();
+    }
+
+    function updateStatus(index, newStatus) {
+        items[index].status = newStatus;
+        renderTable();
+    }
+
+    function renderTable() {
+        const tbody = document.querySelector('#itemsTable tbody');
+        tbody.innerHTML = '';
+
+        items.forEach((item, index) => {
+            const row = document.createElement('tr');
+            
+            let statusClass = 'status-open';
+            if (item.status === 'Zárt') statusClass = 'status-closed';
+            if (item.status === 'Folyamatban') statusClass = 'status-progress';
+
+            row.innerHTML = `
+                <td>${item.id}</td>
+                <td>${areaLabels[item.area] || item.area}</td>
+                <td>
+                    ${item.grid}<br>
+                    <small style="color: #666;">${item.originalDate ? item.originalDate : ''}</small>
+                </td>
+                <td>${categoryLabels[item.category] || item.category}</td>
+                <td>
+                    ${escapeHtml(item.description)}
+                    ${item.legalBasis ? `<br><small style="color:#666;">${escapeHtml(item.legalBasis)}</small>` : ''}
+                    ${item.imageName ? `<br><small style="color:#17a2b8;">📷 ${escapeHtml(item.imageName)}</small>` : ''}
+                </td>
+                <td>${escapeHtml(item.responsible)}</td>
+                <td>${escapeHtml(item.deadline)}</td>
+                <td>
+                    <select class="status-select ${statusClass}" onchange="updateStatus(${index}, this.value)">
+                        <option value="Nyitott" ${item.status === 'Nyitott' ? 'selected' : ''}>Nyitott / Open</option>
+                        <option value="Folyamatban" ${item.status === 'Folyamatban' ? 'selected' : ''}>Folyamatban / In progress</option>
+                        <option value="Zárt" ${item.status === 'Zárt' ? 'selected' : ''}>Zárt / Closed</option>
+                    </select>
+                </td>
+                <td><button style="background-color:#dc3545; padding:3px 8px; font-size:11px;" onclick="removeItem(${index})">Törlés / Delete</button></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+function generateReport() {
+        const date = document.getElementById('date').value;
+        const inspector = document.getElementById('inspector').value || 'Balázs (EHS/Fire)';
+
+        let openItems = items.filter(i => i.status !== 'Zárt');
+        const statusLabels = {
+            Nyitott: 'Nyitott / Open',
+            Folyamatban: 'Folyamatban / In progress',
+            Zárt: 'Zárt / Closed'
+        };
+
+        // Word-kompatibilis formázott HTML szerkezet
+        let htmlReport = `
+        <div style="font-family: Arial, sans-serif; color: #333; max-width: 700px;">
+            <h2 style="color: #003366; border-bottom: 2px solid #003366; padding-bottom: 5px; margin-bottom: 5px;">
+                NAPI EHS & FIRE SAFETY BEJÁRÁSI JEGYZŐKÖNYV / DAILY INSPECTION REPORT
+            </h2>
+            <p style="font-size: 13px; color: #555; margin-top: 0;">
+                <strong>Dátum / Date:</strong> ${date} | <strong>Ellenőr / Inspector:</strong> ${inspector}<br>
+                <strong>Összes tétel / Total items:</strong> ${items.length} | <strong style="color: #dc3545;">Aktív / Active: ${openItems.length}</strong>
+            </p>
+
+            <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 15px;">
+                <thead>
+                    <tr style="background-color: #003366; color: white;">
+                        <th style="padding: 8px; border: 1px solid #ddd; text-align: center; width: 30px;">#</th>
+                        <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Terület / Grid (Area / Column)</th>
+                        <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Kategória & Leírás / Category & Description</th>
+                        <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Felelős / Responsible</th>
+                        <th style="padding: 8px; border: 1px solid #ddd; text-align: center;">Határidő / Deadline</th>
+                        <th style="padding: 8px; border: 1px solid #ddd; text-align: center;">Státusz / Status</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+        if (items.length === 0) {
+            htmlReport += `
+                <tr>
+                    <td colspan="6" style="padding: 10px; text-align: center; border: 1px solid #ddd;">
+                        A bejárás során hiányosság nem került rögzítésre. / No findings were recorded during the inspection.
+                    </td>
+                </tr>`;
+        } else {
+            items.forEach((item) => {
+                let statusBg = '#f8d7da'; // Piros (Nyitott)
+                let statusColor = '#721c24';
+                
+                if (item.status === 'Zárt') {
+                    statusBg = '#d4edda'; // Zöld
+                    statusColor = '#155724';
+                } else if (item.status === 'Folyamatban') {
+                    statusBg = '#fff3cd'; // Sárga
+                    statusColor = '#856404';
+                }
+
+                htmlReport += `
+                <tr>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold;">${item.id}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">
+                        <strong>${(areaLabels[item.area] || item.area).toUpperCase()}</strong><br>
+                        <span style="color: #666; font-size: 11px;">Grid / Column: ${escapeHtml(item.grid)}</span>
+                        ${item.originalDate ? `<br><span style="color: #888; font-size: 10px;">Bejárás / Inspection: ${escapeHtml(item.originalDate)}</span>` : ''}
+                    </td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">
+                        <span style="background-color: #e9ecef; padding: 2px 5px; border-radius: 3px; font-size: 11px; font-weight: bold;">${escapeHtml(categoryLabels[item.category] || item.category)}</span><br>
+                        <span style="display:inline-block; margin-top:4px;">${escapeHtml(item.description)}</span>
+                        ${item.legalBasis ? `<div style="margin-top:6px; color:#555;"><strong>Jogszabályi háttér / Legal basis:</strong><br>${escapeHtml(item.legalBasis)}</div>` : ''}
+                        ${item.imageDataUrl ? `<div style="margin-top:8px;"><img src="${item.imageDataUrl}" alt="${escapeHtml(item.imageName || 'inspection-photo')}" style="max-width: 240px; max-height: 180px; border: 1px solid #ccc; border-radius: 4px;"></div>` : ''}
+                    </td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(item.responsible)}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${escapeHtml(item.deadline)}</td>
+                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: bold;">
+                        ${(statusLabels[item.status] || item.status).toUpperCase()}
+                    </td>
+                </tr>`;
+            });
+        }
+
+        htmlReport += `
+                </tbody>
+            </table>
+        </div>`;
+
+        // Megjelenítés az előszerkesztő dobozban
+        document.getElementById('output').innerHTML = htmlReport;
+        return htmlReport;
+    }
+
+    function copyReport() {
+        const htmlContent = generateReport();
+        
+        // Rich Text (HTML) másolása a vágólapra Word / Outlook támogatással
+        const blobInput = new Blob([htmlContent], { type: 'text/html' });
+        const clipboardItem = new ClipboardItem({ 'text/html': blobInput });
+
+        navigator.clipboard.write([clipboardItem]).then(() => {
+            alert('A formázott táblázatos riport a VÁGÓLAPRA MÁSOLVA! / The formatted report was COPIED TO THE CLIPBOARD!\n\nNyisd meg a Word-öt és nyomj Ctrl + V-t! / Open Word and press Ctrl + V!');
+        }).catch(err => {
+            // Fallback régebbi böngészőkre
+            const outputDiv = document.getElementById('output');
+            const range = document.createRange();
+            range.selectNode(outputDiv);
+            window.getSelection().removeAllRanges();
+            window.getSelection().addRange(range);
+            document.execCommand('copy');
+            alert('A riport kijelölve és másolva! / The report was selected and copied! Nyomj Ctrl+V-t a Wordben / Press Ctrl+V in Word.');
+        });
+    }
+
+    function base64ToBytes(dataUrl) {
+        const base64 = dataUrl.split(',')[1];
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+    }
+
+    function stringToBytes(text) {
+        return new TextEncoder().encode(text);
+    }
+
+    function crc32(buf) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < buf.length; i++) {
+            crc ^= buf[i];
+            for (let bit = 0; bit < 8; bit++) {
+                if ((crc & 1) !== 0) {
+                    crc = (crc >>> 1) ^ 0xEDB88320;
+                } else {
+                    crc >>>= 1;
+                }
+            }
+        }
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZip(entries) {
+        const encoder = new TextEncoder();
+        const localRecords = [];
+        const centralRecords = [];
+        let offset = 0;
+
+        entries.forEach(entry => {
+            const nameBytes = encoder.encode(entry.name);
+            const dataBytes = entry.data instanceof Uint8Array ? entry.data : stringToBytes(entry.data);
+            const crc = crc32(dataBytes);
+            const localHeader = new ArrayBuffer(30 + nameBytes.length);
+            const localView = new DataView(localHeader);
+            localView.setUint32(0, 0x04034b50, true);
+            localView.setUint16(4, 20, true);
+            localView.setUint16(6, 0, true);
+            localView.setUint16(8, 0, true);
+            localView.setUint16(10, 0, true);
+            localView.setUint16(12, 0, true);
+            localView.setUint32(14, crc, true);
+            localView.setUint32(18, dataBytes.length, true);
+            localView.setUint32(22, dataBytes.length, true);
+            localView.setUint16(26, nameBytes.length, true);
+            localView.setUint16(28, 0, true);
+            const localBytes = new Uint8Array(localHeader);
+            localBytes.set(nameBytes, 30);
+
+            const centralHeader = new ArrayBuffer(46 + nameBytes.length);
+            const centralView = new DataView(centralHeader);
+            centralView.setUint32(0, 0x02014b50, true);
+            centralView.setUint16(4, 20, true);
+            centralView.setUint16(6, 20, true);
+            centralView.setUint16(8, 0, true);
+            centralView.setUint16(10, 0, true);
+            centralView.setUint16(12, 0, true);
+            centralView.setUint16(14, 0, true);
+            centralView.setUint32(16, crc, true);
+            centralView.setUint32(20, dataBytes.length, true);
+            centralView.setUint32(24, dataBytes.length, true);
+            centralView.setUint16(28, nameBytes.length, true);
+            centralView.setUint16(30, 0, true);
+            centralView.setUint16(32, 0, true);
+            centralView.setUint16(34, 0, true);
+            centralView.setUint16(36, 0, true);
+            centralView.setUint32(38, 0, true);
+            centralView.setUint32(42, offset, true);
+            const centralBytes = new Uint8Array(centralHeader);
+            centralBytes.set(nameBytes, 46);
+
+            localRecords.push(localBytes, dataBytes);
+            centralRecords.push(centralBytes);
+            offset += localBytes.length + dataBytes.length;
+        });
+
+        const centralDirSize = centralRecords.reduce((sum, record) => sum + record.length, 0);
+        const centralDirOffset = localRecords.reduce((sum, record) => sum + record.length, 0);
+        const eocd = new ArrayBuffer(22);
+        const eocdView = new DataView(eocd);
+        eocdView.setUint32(0, 0x06054b50, true);
+        eocdView.setUint16(4, 0, true);
+        eocdView.setUint16(6, 0, true);
+        eocdView.setUint16(8, entries.length, true);
+        eocdView.setUint16(10, entries.length, true);
+        eocdView.setUint32(12, centralDirSize, true);
+        eocdView.setUint32(16, centralDirOffset, true);
+        eocdView.setUint16(20, 0, true);
+
+        const chunks = [];
+        localRecords.forEach(record => chunks.push(record));
+        centralRecords.forEach(record => chunks.push(record));
+        chunks.push(new Uint8Array(eocd));
+        const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+        const output = new Uint8Array(totalLength);
+        let position = 0;
+        chunks.forEach(chunk => {
+            output.set(chunk, position);
+            position += chunk.length;
+        });
+        return new Blob([output], { type: 'application/zip' });
+    }
+
+    function escapeXml(text) {
+        return String(text || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/\"/g, '&quot;')
+            .replace(/'/g, '&apos;');
+    }
+
+    function buildDocxXml(items, date, inspector) {
+        const paragraphs = [];
+        paragraphs.push(`<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>${escapeXml('EHS & Fire Safety Inspection Report')}</w:t></w:r></w:p>`);
+        paragraphs.push(`<w:p><w:r><w:t>${escapeXml(`Date: ${date || 'N/A'} | Inspector: ${inspector || 'N/A'}`)}</w:t></w:r></w:p>`);
+
+        items.forEach((item, index) => {
+            paragraphs.push(`<w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>${escapeXml(`${index + 1}. ${areaLabels[item.area] || item.area} | ${categoryLabels[item.category] || item.category}`)}</w:t></w:r></w:p>`);
+            paragraphs.push(`<w:p><w:r><w:t>${escapeXml(`Description: ${item.description || ''}`)}</w:t></w:r></w:p>`);
+            if (item.legalBasis) {
+                paragraphs.push(`<w:p><w:r><w:t>${escapeXml(`Legal basis / Detailed description: ${item.legalBasis}`)}</w:t></w:r></w:p>`);
+            }
+            if (item.imageDataUrl) {
+                const imageName = item.imageName || `image${index + 1}`;
+                const extension = imageName.split('.').pop().toLowerCase();
+                const mime = extension === 'png' ? 'image/png' : extension === 'jpg' || extension === 'jpeg' ? 'image/jpeg' : 'image/png';
+                paragraphs.push(`<w:p><w:r><w:t>${escapeXml('Attached image:')}</w:t></w:r></w:p>`);
+                paragraphs.push(`<w:p><w:drawing><wp:inline><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${index + 1}" name="${escapeXml(imageName)}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId${index + 2}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:p>`);
+            }
+        });
+
+        return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${paragraphs.join('')}</w:body></w:document>`;
+    }
+
+    function downloadDocx() {
+        if (items.length === 0) {
+            alert('Nincs mit exportálni a Word dokumentumba / There is nothing to export to Word.');
+            return;
+        }
+
+        const date = document.getElementById('date').value;
+        const inspector = document.getElementById('inspector').value || 'Balázs (EHS/Fire)';
+
+        if (!window.htmlDocx || typeof window.htmlDocx.asBlob !== 'function') {
+            alert('A dokumentum-könyvtár nem töltődött be. / The document library could not be loaded.');
+            return;
+        }
+
+        const htmlContent = generateReport();
+        const blob = window.htmlDocx.asBlob(htmlContent, { orientation: 'portrait' });
+
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `EHS_Inspection_Report_${date || 'export'}.docx`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+    // --- MENTÉS ÉS BETÖLTÉS FUNKCIÓK ---
+
+    function saveToFile() {
+        if (items.length === 0) {
+            alert('Nincs menthető tétel a táblázatban! / There are no items to save!');
+            return;
+        }
+
+        const date = document.getElementById('date').value;
+        const inspector = document.getElementById('inspector').value;
+
+        const dataToSave = {
+            date,
+            inspector,
+            items
+        };
+
+        const jsonString = JSON.stringify(dataToSave, null, 2);
+        const blob = new Blob([jsonString], { type: 'application/json' });
+        const link = document.createElement('a');
+
+        link.href = URL.createObjectURL(blob);
+        link.download = `EHS_Bejaras_${date}.json`;
+        link.click();
+    }
+
+    function readJsonFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                try {
+                    const loadedData = JSON.parse(e.target.result);
+                    if (!loadedData || typeof loadedData !== 'object' || !Array.isArray(loadedData.items)) {
+                        throw new Error('Invalid file structure');
+                    }
+                    resolve(loadedData);
+                } catch (error) {
+                    reject(new Error(`${file.name}: invalid JSON or file structure`));
+                }
+            };
+
+            reader.onerror = function() {
+                reject(new Error(`${file.name}: file could not be read`));
+            };
+
+            reader.readAsText(file);
+        });
+    }
+
+    async function loadFromFile(event) {
+        const files = Array.from(event.target.files || []);
+        event.target.value = '';
+
+        if (files.length === 0) return;
+
+        try {
+            const loadedDataList = await Promise.all(files.map(readJsonFile));
+            const loadedItems = [];
+            const datesProcessed = [];
+
+            loadedDataList.forEach(loadedData => {
+                if (loadedData.date) {
+                    datesProcessed.push(loadedData.date);
+                }
+
+                loadedData.items.forEach(item => {
+                    loadedItems.push({
+                        ...item,
+                        originalDate: loadedData.date || 'N/A'
+                    });
+                });
+            });
+
+            loadedItems.forEach((item, idx) => {
+                item.id = idx + 1;
+            });
+
+            items = loadedItems;
+
+            datesProcessed.sort();
+            if (datesProcessed.length > 0) {
+                document.getElementById('date').value = datesProcessed[datesProcessed.length - 1];
+            }
+
+            if (loadedDataList[0].inspector) {
+                document.getElementById('inspector').value = loadedDataList[0].inspector;
+            }
+
+            renderTable();
+            generateReport();
+
+            alert(`Sikeresen betöltve ${files.length} fájl! / ${files.length} files loaded successfully!\nÖsszesen ${items.length} hiba került összevonásra. / ${items.length} findings were merged.`);
+        } catch (error) {
+            alert(`Hiba a fájl(ok) betöltésekor: ${error.message} / Error loading file(s): ${error.message}`);
+        }
+    }
+</script>
+
+</body>
+</html>
