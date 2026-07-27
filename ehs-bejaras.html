@@ -222,12 +222,6 @@
 
     <div class="form-row">
         <div class="form-group">
-            <label for="imageInput">Kép csatolása / Attach image:</label>
-            <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageSelection(event)">
-            <button type="button" onclick="document.getElementById('imageInput').click()">📷 Kép választása / Select image</button>
-            <div id="imageFileName" style="font-size: 12px; color: #666; margin-top: 6px;">Nincs kép kiválasztva / No image selected</div>
-        </div>
-        <div class="form-group">
             <label for="responsible">Felelős (Művezető / Cég) / Responsible person (Supervisor / Company):</label>
             <input type="text" id="responsible" placeholder="Pl. ABC Konstrukt Kft. / E.g. ABC Construction Ltd.">
         </div>
@@ -288,9 +282,6 @@
     document.getElementById('deadline').valueAsDate = next2Days;
 
     let items = [];
-    let pendingImageDataUrl = null;
-    let pendingImageName = '';
-    let pendingImageMime = 'image/png';
 
     const areaLabels = {
         Stamping: 'Stamping (Présüzem)',
@@ -319,28 +310,6 @@
         document.getElementById('description').placeholder = isOther
             ? 'Írd le pontosan, mi a hiba / Describe the exact issue...'
             : 'A hiba pontos leírása / Describe the finding...';
-    }
-
-    function handleImageSelection(event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            pendingImageDataUrl = e.target.result;
-            pendingImageName = file.name;
-            pendingImageMime = file.type || 'image/png';
-            document.getElementById('imageFileName').textContent = `${file.name} (${Math.round(file.size / 1024)} KB)`;
-        };
-        reader.readAsDataURL(file);
-    }
-
-    function clearPendingImage() {
-        pendingImageDataUrl = null;
-        pendingImageName = '';
-        pendingImageMime = 'image/png';
-        document.getElementById('imageInput').value = '';
-        document.getElementById('imageFileName').textContent = 'Nincs kép kiválasztva / No image selected';
     }
 
     function escapeHtml(value) {
@@ -379,17 +348,13 @@
             legalBasis,
             responsible,
             deadline,
-            status,
-            imageDataUrl: pendingImageDataUrl,
-            imageName: pendingImageName,
-            imageMime: pendingImageMime
+            status
         });
 
         renderTable();
         document.getElementById('description').value = '';
         document.getElementById('legalBasis').value = '';
         document.getElementById('grid').value = '';
-        clearPendingImage();
     }
 
     function removeItem(index) {
@@ -425,7 +390,6 @@
                 <td>
                     ${escapeHtml(item.description)}
                     ${item.legalBasis ? `<br><small style="color:#666;">${escapeHtml(item.legalBasis)}</small>` : ''}
-                    ${item.imageName ? `<br><small style="color:#17a2b8;">📷 ${escapeHtml(item.imageName)}</small>` : ''}
                 </td>
                 <td>${escapeHtml(item.responsible)}</td>
                 <td>${escapeHtml(item.deadline)}</td>
@@ -452,79 +416,80 @@ function generateReport() {
             Zárt: 'Zárt / Closed'
         };
 
-        // Word-kompatibilis formázott HTML szerkezet
         let htmlReport = `
-        <div style="font-family: Arial, sans-serif; color: #333; max-width: 700px;">
-            <h2 style="color: #003366; border-bottom: 2px solid #003366; padding-bottom: 5px; margin-bottom: 5px;">
+        <div style="font-family: Arial, sans-serif; color: #333; max-width: 760px;">
+            <h2 style="color: #003366; border-bottom: 2px solid #003366; padding-bottom: 6px; margin-bottom: 6px;">
                 NAPI EHS & FIRE SAFETY BEJÁRÁSI JEGYZŐKÖNYV / DAILY INSPECTION REPORT
             </h2>
-            <p style="font-size: 13px; color: #555; margin-top: 0;">
+            <p style="font-size: 13px; color: #555; margin-top: 0; margin-bottom: 16px;">
                 <strong>Dátum / Date:</strong> ${date} | <strong>Ellenőr / Inspector:</strong> ${inspector}<br>
                 <strong>Összes tétel / Total items:</strong> ${items.length} | <strong style="color: #dc3545;">Aktív / Active: ${openItems.length}</strong>
-            </p>
-
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 15px;">
-                <thead>
-                    <tr style="background-color: #003366; color: white;">
-                        <th style="padding: 8px; border: 1px solid #ddd; text-align: center; width: 30px;">#</th>
-                        <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Terület / Grid (Area / Column)</th>
-                        <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Kategória & Leírás / Category & Description</th>
-                        <th style="padding: 8px; border: 1px solid #ddd; text-align: left;">Felelős / Responsible</th>
-                        <th style="padding: 8px; border: 1px solid #ddd; text-align: center;">Határidő / Deadline</th>
-                        <th style="padding: 8px; border: 1px solid #ddd; text-align: center;">Státusz / Status</th>
-                    </tr>
-                </thead>
-                <tbody>`;
+            </p>`;
 
         if (items.length === 0) {
             htmlReport += `
-                <tr>
-                    <td colspan="6" style="padding: 10px; text-align: center; border: 1px solid #ddd;">
-                        A bejárás során hiányosság nem került rögzítésre. / No findings were recorded during the inspection.
-                    </td>
-                </tr>`;
+                <div style="border: 1px solid #ddd; border-radius: 6px; padding: 12px; text-align: center; color: #666;">
+                    A bejárás során hiányosság nem került rögzítésre. / No findings were recorded during the inspection.
+                </div>`;
         } else {
             items.forEach((item) => {
-                let statusBg = '#f8d7da'; // Piros (Nyitott)
+                let statusBg = '#f8d7da';
                 let statusColor = '#721c24';
                 
                 if (item.status === 'Zárt') {
-                    statusBg = '#d4edda'; // Zöld
+                    statusBg = '#d4edda';
                     statusColor = '#155724';
                 } else if (item.status === 'Folyamatban') {
-                    statusBg = '#fff3cd'; // Sárga
+                    statusBg = '#fff3cd';
                     statusColor = '#856404';
                 }
 
                 htmlReport += `
-                <tr>
-                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; font-weight: bold;">${item.id}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">
-                        <strong>${(areaLabels[item.area] || item.area).toUpperCase()}</strong><br>
-                        <span style="color: #666; font-size: 11px;">Grid / Column: ${escapeHtml(item.grid)}</span>
-                        ${item.originalDate ? `<br><span style="color: #888; font-size: 10px;">Bejárás / Inspection: ${escapeHtml(item.originalDate)}</span>` : ''}
-                    </td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">
-                        <span style="background-color: #e9ecef; padding: 2px 5px; border-radius: 3px; font-size: 11px; font-weight: bold;">${escapeHtml(categoryLabels[item.category] || item.category)}</span><br>
-                        <span style="display:inline-block; margin-top:4px;">${escapeHtml(item.description)}</span>
-                        ${item.legalBasis ? `<div style="margin-top:6px; color:#555;"><strong>Jogszabályi háttér / Legal basis:</strong><br>${escapeHtml(item.legalBasis)}</div>` : ''}
-                        ${item.imageDataUrl ? `<div style="margin-top:8px;"><img src="${item.imageDataUrl}" alt="${escapeHtml(item.imageName || 'inspection-photo')}" style="max-width: 240px; max-height: 180px; border: 1px solid #ccc; border-radius: 4px;"></div>` : ''}
-                    </td>
-                    <td style="padding: 8px; border: 1px solid #ddd;">${escapeHtml(item.responsible)}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center;">${escapeHtml(item.deadline)}</td>
-                    <td style="padding: 8px; border: 1px solid #ddd; text-align: center; background-color: ${statusBg}; color: ${statusColor}; font-weight: bold;">
-                        ${(statusLabels[item.status] || item.status).toUpperCase()}
-                    </td>
-                </tr>`;
+                <table style="width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 14px; border: 1px solid #d0d7de; border-radius: 6px; overflow: hidden;">
+                    <tr>
+                        <td style="padding: 10px 12px; background-color: #f4f6f9; border-bottom: 1px solid #d0d7de; font-weight: bold; color: #003366;">
+                            ${item.id}. ${escapeHtml(categoryLabels[item.category] || item.category)}
+                        </td>
+                        <td style="padding: 10px 12px; background-color: ${statusBg}; color: ${statusColor}; border-bottom: 1px solid #d0d7de; text-align: right; font-weight: bold;">
+                            ${(statusLabels[item.status] || item.status).toUpperCase()}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 10px 12px;">
+                            <div style="font-weight: bold; margin-bottom: 4px;">Terület / Area:</div>
+                            <div>${escapeHtml((areaLabels[item.area] || item.area).toUpperCase())}</div>
+                            <div style="color: #666; font-size: 12px; margin-top: 4px;">Grid / Column: ${escapeHtml(item.grid)}</div>
+                            ${item.originalDate ? `<div style="color: #888; font-size: 11px; margin-top: 2px;">Bejárás / Inspection: ${escapeHtml(item.originalDate)}</div>` : ''}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 10px 12px; border-top: 1px solid #eef2f7;">
+                            <div style="font-weight: bold; margin-bottom: 4px;">Leírás / Description:</div>
+                            <div>${escapeHtml(item.description)}</div>
+                            ${item.legalBasis ? `<div style="margin-top:8px; color:#555;"><strong>Jogszabályi háttér / Legal basis:</strong><br>${escapeHtml(item.legalBasis)}</div>` : ''}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 10px 12px; border-top: 1px solid #eef2f7;">
+                            <div style="font-weight: bold; margin-bottom: 6px;">Felelős / Responsible:</div>
+                            <div>${escapeHtml(item.responsible)}</div>
+                            <div style="margin-top: 6px; color: #666;">Határidő / Deadline: ${escapeHtml(item.deadline)}</div>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 12px; border-top: 1px solid #eef2f7;">
+                            <div style="border: 1px dashed #999; border-radius: 4px; padding: 24px 10px; text-align: center; color: #666; background-color: #fafafa;">
+                                [ KÉP / FOTÓ HELYE ]
+                            </div>
+                        </td>
+                    </tr>
+                </table>`;
             });
         }
 
         htmlReport += `
-                </tbody>
-            </table>
         </div>`;
 
-        // Megjelenítés az előszerkesztő dobozban
         document.getElementById('output').innerHTML = htmlReport;
         return htmlReport;
     }
